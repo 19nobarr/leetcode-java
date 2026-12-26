@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# LeetCode harness launcher: rebuilds the harness when its sources change, then runs it.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT="$ROOT/build/harness"
+command -v javac >/dev/null || { echo "A JDK (17+) is required; javac was not found." >&2; exit 2; }
+if [ ! -f "$OUT/.stamp" ] || [ -n "$(find "$ROOT/src/main/java/lc" -name '*.java' -newer "$OUT/.stamp")" ]; then
+  rm -rf "$OUT"; mkdir -p "$OUT"
+  javac -encoding UTF-8 -parameters -g -d "$OUT" "$ROOT"/src/main/java/lc/*.java "$ROOT"/src/main/java/lc/structures/*.java
+  touch "$OUT/.stamp"
+fi
+exec java -Dlc.root="$ROOT" -cp "$OUT" lc.Main "$@"
